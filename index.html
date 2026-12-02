@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador paramétrico de reservorios fracturados para almacenamiento de CO₂</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--tx:#1d2a26;--mu:#5d6b66;--bd:#d9dfdb;--ac:#0f766e;--ok:#15803d;--mg:#b45309;--no:#b91c1c;--f1:#9aa5a0;--f2:#0f766e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--card:#1a2321;--tx:#e6ece9;--mu:#9baba5;--bd:#2d3a36;--ac:#2dd4bf;--ok:#4ade80;--mg:#fbbf24;--no:#f87171;--f1:#5d6b66;--f2:#2dd4bf;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main{max-width:1040px;margin:0 auto;padding:14px 16px}
+h1{font-size:1.45rem;margin:.2em 0}h2{font-size:1.1rem;margin:0 0 .6em;color:var(--ac)}
+p.s{color:var(--mu);margin:.2em 0 .8em}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:.82rem;color:var(--mu);gap:2px}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);width:100%}
+.u{font-size:.78rem}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:12px}
+.k{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.k b{display:block;font-size:1.15rem}.k span{font-size:.75rem;color:var(--mu)}
+#verdict{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;margin:0 auto;max-width:1040px}
+#vb{padding:10px 16px;border-radius:0 0 10px 10px;color:#fff;font-weight:600;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mu);font-weight:600}
+.st{font-weight:700;white-space:nowrap}.s0{color:var(--ok)}.s1{color:var(--mg)}.s2{color:var(--no)}
+canvas{width:100%;max-width:100%;height:auto;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+button{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid var(--ac);background:transparent;color:var(--ac);cursor:pointer}
+.note{font-size:.78rem;color:var(--mu);margin-top:8px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+</style></head><body>
+<div id="verdict"><div id="vb"></div></div>
+<header>
+<h1>Simulador paramétrico de reservorios naturalmente fracturados para almacenamiento de CO₂</h1>
+<p class="s">Herramienta didáctica y de pre-evaluación (screening) para grado y posgrado. Modifique los parámetros de cada bloque: los resultados y el veredicto se recalculan al instante. Las relaciones son simplificadas y los umbrales son orientativos; deben validarse con datos de campo y la bibliografía citada.</p>
+<div class="row"><label style="min-width:240px">Caso de ejemplo<select id="pre"><option value="">— elegir —</option><option value="a">Favorable (anticlinal, sello robusto)</option><option value="b">Marginal</option><option value="c">Desfavorable (somero, fracturas aisladas)</option></select></label></div>
+</header>
+<main>
+<section class="card"><h2>1. Elección del reservorio y trampa estructural</h2>
+<p class="s">Reservorio agotado de hidrocarburos con cierre de cuatro direcciones o trampa regional verificable por sísmica.</p>
+<div class="grid" id="g1"></div><div class="out" id="o1"></div>
+<svg id="xs" viewBox="0 0 800 300" width="100%" role="img" aria-label="Corte transversal esquemático del anticlinal" style="margin-top:12px;border:1px solid var(--bd);border-radius:8px"></svg>
+<p class="note">Corte transversal esquemático (escala vertical proporcional al espesor de sello, cierre y reservorio; horizontal sin escala). La columna de CO₂ se limita por el menor valor entre el cierre estructural y la columna capilar que retiene el sello; si la red de fracturas no percola, no se llena.</p></section>
+
+<section class="card"><h2>2. Caracterización de fracturas a partir de pozos</h2>
+<p class="s">Datos de perfiles de imagen/testigos: longitud del intervalo, número de fracturas y ángulo entre el eje del pozo y la normal a las fracturas. Se corrige el sesgo de muestreo (Terzaghi) para estimar P32 (m²/m³).</p>
+<div class="tw"><table><thead><tr><th>Pozo</th><th>Intervalo (m)</th><th>N.º fracturas</th><th>Ángulo α (°)</th><th>P10 (1/m)</th><th>P32 corr. (m²/m³)</th></tr></thead><tbody id="wt"></tbody></table></div>
+<div class="row" style="margin:10px 0"><label style="min-width:240px">Cargar pozos desde archivo CSV<input id="csvf" type="file" accept=".csv,.txt"></label><button id="csvb">Aplicar texto pegado</button><span class="note" id="cm"></span></div>
+<textarea id="csvt" rows="5" aria-label="Datos CSV de pozos" style="width:100%;font:12px monospace;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx)">pozo;intervalo_m;n_fracturas;angulo_grados
+X-1;120;60;35
+X-2;90;38;45
+X-3;150;75;30
+X-4;110;52;40</textarea>
+<p class="note">Formato: una fila por pozo con nombre, intervalo (m), número de fracturas y ángulo α (°). Separador coma, punto y coma o tabulación (con punto y coma se admite coma decimal); la fila de encabezado se ignora. Hasta 50 pozos; P32 es el promedio de todos.</p>
+<div class="grid" id="g2" style="margin-top:10px"></div><div class="out" id="o2"></div></section>
+
+<section class="card"><h2>3. Conectividad y caracterización petrofísica</h2>
+<div class="grid" id="g3"></div><div class="out" id="o3"></div>
+<div class="row" style="margin:12px 0 6px"><button id="rs">Nueva realización de la red</button><span class="note" id="cn"></span></div>
+<canvas id="cv" width="800" height="480"></canvas>
+<p class="note">Sección 2D sintética de 100 × 60 m (generada con los parámetros del bloque). En color intenso, el conjunto de fracturas conectadas entre sí más grande; en gris, fracturas aisladas.</p></section>
+
+<section class="card"><h2>4. Sello superior</h2>
+<p class="s">Intervalo de baja porosidad y permeabilidad. Se estima la presión de entrada capilar y la columna máxima de CO₂ que el sello puede retener.</p>
+<div class="grid" id="g4"></div><div class="out" id="o4"></div></section>
+
+<section class="card"><h2>5. Criterios de la bibliografía y validación</h2>
+<div class="tw"><table><thead><tr><th>Criterio</th><th>Valor simulado</th><th>Umbral (apto / marginal)</th><th>Estado</th></tr></thead><tbody id="ct"></tbody></table></div>
+<p class="note">Los umbrales resumen criterios de selección habituales (p. ej. Bachu, 2003; Chadwick et al., 2008) adaptados al caso fracturado; son orientativos y editables en el código. “Crítico” significa que un incumplimiento invalida el sitio.</p>
+<h2 style="margin-top:16px">Análogos de referencia (valores aproximados, verificar en la fuente)</h2>
+<div class="tw"><table><thead><tr><th>Proyecto</th><th>Tipo / litología</th><th>Profundidad aprox.</th><th>Relevancia</th></tr></thead><tbody>
+<tr><td>Sleipner (Noruega)</td><td>Acuífero salino, arenisca Utsira</td><td>~800–1100 m</td><td>Referente de monitoreo sísmico 4D; sello lutítico regional</td></tr>
+<tr><td>In Salah (Argelia)</td><td>Campo de gas, arenisca carbonífera de baja permeabilidad</td><td>~1800–1900 m</td><td>Inyección influida por fracturas; caso de estudio de integridad del sello</td></tr>
+<tr><td>Weyburn-Midale (Canadá)</td><td>Carbonatos, recuperación mejorada (EOR)</td><td>~1400 m</td><td>Reservorio carbonático con heterogeneidad y fracturas</td></tr>
+<tr><td>Quest (Canadá)</td><td>Acuífero salino, arenisca cámbrica</td><td>~2000 m</td><td>Almacenamiento a escala industrial</td></tr>
+<tr><td>Aquistore (Canadá)</td><td>Acuífero salino profundo</td><td>~3000 m</td><td>Ejemplo de reservorio profundo y alta presión</td></tr></tbody></table></div>
+<p class="note"><b>Referencias sugeridas:</b> Nelson (2001) <i>Geologic Analysis of Naturally Fractured Reservoirs</i>; Terzaghi (1965) sesgo de muestreo en discontinuidades; Adler y Thovert (1999) <i>Fractures and Fracture Networks</i>; Bachu (2003) criterios de selección de sitios; Bachu (2015) eficiencia de almacenamiento; Chadwick et al. (2008) buenas prácticas para almacenamiento en acuíferos salinos.</p></section>
+</main>
+<script>
+const $=i=>document.getElementById(i),v=i=>parseFloat($(i).value)||0;
+const fm=(x,d=1)=>isFinite(x)?x.toLocaleString("es-AR",{maximumFractionDigits:d}):"—";
+const F=(id,l,val,u,st)=>`<label>${l}<span><input id="${id}" type="number" value="${val}" step="${st||"any"}"> <span class="u">${u}</span></span></label>`;
+const S=(id,l,o)=>`<label>${l}<select id="${id}">${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join("")}</select></label>`;
+$("g1").innerHTML=S("st","Tipo de estructura",[[1,"Anticlinal (4 direcciones)"],[0.85,"Domo / pliegue con cierre"],[0.7,"Trampa por falla sellante"],[0.3,"Monoclinal sin cierre"]])+
+S("sq","Control sísmico",[[1,"3D de buena calidad"],[0.6,"3D regular"],[0.3,"Solo 2D"]])+
+F("depth","Profundidad del tope (m)",1800,"m")+F("area","Área del cierre (km²)",12,"km²")+F("cl","Relieve de cierre (m)",120,"m")+
+F("h","Espesor neto fracturado (m)",80,"m")+F("pr","Presión actual / hidrostática",0.8,"(agotado &lt; 1)","0.05")+F("fg","Gradiente de fractura (MPa/m)",0.017,"MPa/m","0.001");
+let NW=3;function buildW(a){NW=a.length;$("wt").innerHTML=a.map((w,i)=>`<tr><td>${w[3]||"Pozo "+(i+1)}</td><td><input id="wl${i}" type="number" value="${w[0]}"></td><td><input id="wn${i}" type="number" value="${w[1]}"></td><td><input id="wa${i}" type="number" value="${w[2]}" max="80"></td><td id="wp${i}"></td><td id="wq${i}"></td></tr>`).join("");$("wt").oninput=calc}buildW([[120,60,35],[90,38,45],[150,75,30]]);
+$("g2").innerHTML=S("ns","N.º de familias de fracturas",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]])+F("or","Rumbo de la 1.ª familia (°)",30,"°")+F("L","Longitud media de fractura (m)",25,"m")+F("ap","Apertura hidráulica media (µm)",60,"µm");
+$("g3").innerHTML=F("pm","Porosidad de matriz (%)",5,"%","0.5")+F("km","Permeabilidad de matriz (mD)",0.01,"mD")+F("pc","Umbral de percolación (P32·L)",2.5,"adim.","0.1")+F("ef","Factor de eficiencia de almacenamiento (%)",2,"%","0.5")+F("ge","Factor geométrico del cierre",0.6,"0–1","0.05");
+$("g4").innerHTML=F("sh","Espesor del sello (m)",60,"m")+F("sp","Porosidad del sello (%)",3,"%","0.5")+F("sk","Permeabilidad del sello (mD)",0.0005,"mD")+F("th","Ángulo de contacto θ (°)",40,"°")+F("sg","Tensión interfacial CO₂–salmuera (mN/m)",30,"mN/m")+S("sf","Fracturas abiertas en el sello",[[0,"No"],[1,"Sí"]]);
+const dT=[[0,2],[500,250],[800,600],[1000,650],[1500,700],[2000,730],[3000,770],[5000,820]];
+function rho(d){for(let i=1;i<dT.length;i++)if(d<=dT[i][0]){const a=dT[i-1],b=dT[i];return a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0])}return 820}
+const ge=(x,a,b)=>x>=a?0:x>=b?1:2,le=(x,a,b)=>x<=a?0:x<=b?1:2;
+let seed=7,sd=7,res={};
+function calc(){
+ const d=v("depth"),A=v("area")*1e6,cl=v("cl"),h=v("h"),sq=+$("sq").value,st=+$("st").value;
+ const Pi=v("pr")*0.0098*d,Pmax=0.9*v("fg")*d,T=20+0.03*d,rc=rho(d);
+ let sum=0,n=0;
+ for(let i=0;i<NW;i++){const L=v("wl"+i),k=v("wn"+i),a=Math.min(80,v("wa"+i)),p10=L?k/L:0,p32=p10/Math.cos(a*Math.PI/180);$("wp"+i).textContent=fm(p10,2);$("wq"+i).textContent=fm(p32,2);if(L>0){sum+=p32;n++}}
+ const P32=n?sum/n:0,e=v("ap")*1e-6,L=v("L"),ns=+$("ns").value;
+ const phf=P32*e,kf=P32*e**3/18/9.869e-16;
+ const C=P32*L/(v("pc")||2.5)*(1+0.15*(ns-1)),fc=C<1?0:1-Math.exp(-2*(C-1));
+ const keff=v("km")+fc*kf,pht=v("pm")/100+phf;
+ const hef=Math.min(h,cl)*v("ge"),PV=A*hef*pht,Mt=PV*fc*rc*v("ef")/100/1e9;
+ const ksm=v("sk")*9.869e-16,r=Math.sqrt(8*ksm/Math.max(v("sp")/100,1e-4)),Pd=2*v("sg")/1000*Math.cos(v("th")*Math.PI/180)/r/1e6;
+ const Hmax=Pd*1e6/((1030-rc)*9.81);
+ res={P32,fc,C,keff,Mt};
+ $("o1").innerHTML=[["Presión inicial estimada",fm(Pi)+" MPa"],["Presión máx. de inyección",fm(Pmax)+" MPa"],["Margen de presión",fm(Pmax-Pi)+" MPa"],["Temperatura estimada",fm(T,0)+" °C"],["Densidad CO₂ (aprox.)",fm(rc,0)+" kg/m³"]].map(k=>`<div class="k"><span>${k[0]}</span><b>${k[1]}</b></div>`).join("");
+ $("o2").innerHTML=[["P32 media corregida",fm(P32,2)+" m²/m³"],["Porosidad de fractura",fm(phf*100,3)+" %"],["Permeabilidad de fractura",fm(kf,0)+" mD"]].map(k=>`<div class="k"><span>${k[0]}</span><b>${k[1]}</b></div>`).join("");
+ $("o3").innerHTML=[["Índice de conectividad",fm(C,2)+(C<1?" (bajo umbral)":" (percolante)")],["Fracción conectada",fm(fc*100,0)+" %"],["Porosidad total (dual)",fm(pht*100,2)+" %"],["Permeabilidad efectiva",fm(keff,1)+" mD"],["Volumen poral accesible",fm(PV*fc/1e6,1)+" Mm³"],["Capacidad de CO₂",fm(Mt,1)+" Mt"]].map(k=>`<div class="k"><span>${k[0]}</span><b>${k[1]}</b></div>`).join("");
+ $("o4").innerHTML=[["Presión de entrada",fm(Pd,2)+" MPa"],["Columna máx. de CO₂ retenible",fm(Hmax,0)+" m"],["Cierre estructural",fm(cl,0)+" m"]].map(k=>`<div class="k"><span>${k[0]}</span><b>${k[1]}</b></div>`).join("");
+ const R=[
+ ["Profundidad (fase densa)",fm(d,0)+" m","800–3500 / 600–800 o 3500–4000 m",d>=800&&d<=3500?0:d>=600&&d<=4000?1:2,0],
+ ["Control estructural y sísmico",fm(st*sq*100,0)+" %","≥ 60 % / ≥ 30 %",ge(st*sq,0.6,0.3),1],
+ ["Relieve de cierre",fm(cl,0)+" m","≥ 30 m / ≥ 15 m",ge(cl,30,15),0],
+ ["Conectividad de fracturas (índice)",fm(C,2),"≥ 1,5 / ≥ 1",ge(C,1.5,1),1],
+ ["Permeabilidad efectiva",fm(keff,1)+" mD","≥ 10 / ≥ 1 mD",ge(keff,10,1),0],
+ ["Capacidad de almacenamiento",fm(Mt,1)+" Mt","≥ 5 / ≥ 1 Mt",ge(Mt,5,1),0],
+ ["Densidad de CO₂",fm(rc,0)+" kg/m³","≥ 600 / ≥ 400",ge(rc,600,400),0],
+ ["Espesor del sello",fm(v("sh"),0)+" m","≥ 20 / ≥ 10 m",ge(v("sh"),20,10),1],
+ ["Permeabilidad del sello",fm(v("sk"),4)+" mD","≤ 0,001 / ≤ 0,01 mD",le(v("sk"),0.001,0.01),1],
+ ["Columna capilar / cierre",fm(Hmax/Math.max(cl,1),2)+"×","≥ 1 / ≥ 0,7",ge(Hmax/Math.max(cl,1),1,0.7),1],
+ ["Margen de presión de inyección",fm(Pmax-Pi,1)+" MPa","≥ 3 / ≥ 1 MPa",ge(Pmax-Pi,3,1),0],
+ ["Sello sin fracturas abiertas",$("sf").value==1?"No cumple":"Cumple","Sin fracturas abiertas",$("sf").value==1?2:0,1]];
+ $("ct").innerHTML=R.map(x=>`<tr><td>${x[0]}${x[4]?" <small>(crítico)</small>":""}</td><td>${x[1]}</td><td>${x[2]}</td><td class="st s${x[3]}">${["Apto","Marginal","No apto"][x[3]]}</td></tr>`).join("");
+ const sc=R.reduce((a,x)=>a+(x[3]==0?1:x[3]==1?.5:0),0)/R.length*100,crit=R.some(x=>x[4]&&x[3]==2);
+ const vd=crit?["No apto","var(--no)"]:sc>=85?["Apto","var(--ok)"]:sc>=60?["Condicionado","var(--mg)"]:["No apto","var(--no)"];
+ $("vb").style.background=vd[1];$("vb").innerHTML=`<span>Veredicto: ${vd[0]}${crit?" (falla un criterio crítico)":""}</span><span>Puntaje ${fm(sc,0)} % · ${fm(Mt,1)} Mt</span>`;
+ drawXS(cl,Hmax,v("sh"),h,fc,$("sf").value==1);
+ draw(P32,L,ns,fc);
+}
+function drawXS(cl,Hm,sh,h,fc,sf){
+ const s=Math.min(2,200/Math.max(sh+cl+h,1)),yc=45+sh*s,x0=50,w=700,cx=400,top=x=>yc+cl*s*((x-cx)/350)**2;
+ const pts=f=>{const a=[];for(let x=x0;x<=x0+w;x+=10)a.push([x,f(x)]);return a},P=a=>a.map(p=>p.join(",")).join(" ");
+ const T=pts(top),Sl=pts(x=>top(x)-sh*s),B=pts(x=>top(x)+h*s),rv=a=>a.slice().reverse();
+ const Hc=Math.min(cl,Hm),lv=yc+Hc*s,half=350*Math.sqrt(Hc/Math.max(cl,1e-6));
+ let co="";
+ if(Hc>0&&fc>0){const xs=[];for(let x=cx-half;x<=cx+half+.1;x+=5)xs.push(x);co=`<polygon points="${P(xs.map(x=>[x,top(x)]).concat(xs.map(x=>[x,Math.min(lv,top(x)+h*s)]).reverse()))}" fill="var(--ac)" opacity=".85"/>`}
+ const lim=Hm<cl,msg=lim?`Columna limitada por el sello: ${fm(Hm,0)} m < cierre ${fm(cl,0)} m`:fc==0?"Red de fracturas no percolante: el CO₂ no se conecta":`Columna de CO₂ ${fm(Hc,0)} m (cierre ${fm(cl,0)} m)`;
+ $("xs").innerHTML=`<defs><pattern id="fr" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 14L14 0M-3 3L3 -3M11 17L17 11" stroke="var(--tx)" stroke-width=".7" opacity=".4"/></pattern></defs>
+<polygon points="${P(Sl.concat(rv(T)))}" fill="var(--mu)" opacity=".55"/>
+<polygon points="${P(T.concat(rv(B)))}" fill="#60a5fa" opacity=".35"/><polygon points="${P(T.concat(rv(B)))}" fill="url(#fr)"/>${co}
+<polyline points="${P(Sl)}" fill="none" stroke="var(--tx)" opacity=".4"/>
+<line x1="${x0}" x2="${x0+w}" y1="${yc+cl*s}" y2="${yc+cl*s}" stroke="var(--mg)" stroke-dasharray="6 4"/>
+${lv<yc+cl*s-2?`<line x1="${cx-half}" x2="${cx+half}" y1="${lv}" y2="${lv}" stroke="var(--tx)" stroke-width="1.5"/>`:""}
+${sf?`<path d="M${cx-70} ${yc-sh*s}L${cx-60} ${yc-sh*s/2}L${cx-72} ${yc-sh*s/2+4}L${cx-62} ${yc}" stroke="var(--no)" stroke-width="2" fill="none"/>`:""}
+<g font-size="13" fill="var(--tx)"><text x="${cx+10}" y="${yc-sh*s/2+4}">Sello · ${fm(sh,0)} m</text><text x="${x0+4}" y="${yc+cl*s-6}" fill="var(--mg)">Punto de derrame</text><text x="${x0+4}" y="${yc+cl*s+h*s+16}">Reservorio fracturado (porosidad dual) · ${fm(h,0)} m</text><text x="${cx}" y="20" text-anchor="middle">Cresta del anticlinal</text><text x="${x0+w-4}" y="20" text-anchor="end" fill="var(--ac)">■ CO₂</text></g>
+<text x="${cx}" y="290" text-anchor="middle" font-size="14" font-weight="600" fill="${lim||fc==0?"var(--no)":"var(--ok)"}">${msg}</text>`;
+}
+function loadCSV(t){const r=[];t.split(/\r?\n/).forEach(l=>{const c=(l.includes(";")?l.replace(/,/g,".").split(";"):l.split(/[,\t]/)).map(x=>x.trim());if(c.length<3)return;let nm="";if(isNaN(parseFloat(c[0])))nm=c.shift().replace(/[<>&"]/g,"");const n=c.map(parseFloat);if(n.length>=3&&n.slice(0,3).every(isFinite))r.push([n[0],n[1],n[2],nm])});if(!r.length){$("cm").textContent="No se encontraron filas válidas.";return}buildW(r.slice(0,50));$("cm").textContent=Math.min(r.length,50)+" pozos cargados.";calc()}
+function rng(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const X=(a,b,c,d,e,f)=>(e-a)*(d-b)-(f-b)*(c-a);
+function cross(p,q){const d1=X(p.a,p.b,p.c,p.d,q.a,q.b),d2=X(p.a,p.b,p.c,p.d,q.c,q.d),d3=X(q.a,q.b,q.c,q.d,p.a,p.b),d4=X(q.a,q.b,q.c,q.d,p.c,p.d);return d1*d2<0&&d3*d4<0}
+function draw(P32,L,ns,fc){
+ const cv=$("cv"),g=cv.getContext("2d"),W=800,H=480,sc=8,cs=getComputedStyle(document.documentElement);
+ g.clearRect(0,0,W,H);seed=sd;
+ let n=Math.round(P32*6000/Math.max(L,1)*0.8),cap=n>400;n=Math.min(n,400);
+ const sg=[],base=v("or");
+ for(let i=0;i<n;i++){const an=(base+(i%ns)*180/ns+(rng()-.5)*16)*Math.PI/180,l=L*(.5+rng())*sc/2,x=rng()*W,y=rng()*H;sg.push({a:x-l*Math.cos(an),b:y-l*Math.sin(an),c:x+l*Math.cos(an),d:y+l*Math.sin(an)})}
+ const u=sg.map((_,i)=>i),f=i=>u[i]==i?i:(u[i]=f(u[i]));
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(cross(sg[i],sg[j]))u[f(i)]=f(j);
+ const cnt={};u.forEach((_,i)=>{const r=f(i);cnt[r]=(cnt[r]||0)+1});
+ let big=-1,m=0;for(const k in cnt)if(cnt[k]>m){m=cnt[k];big=+k}
+ sg.forEach((s,i)=>{const c=f(i)==big;g.strokeStyle=cs.getPropertyValue(c?"--f2":"--f1").trim();g.lineWidth=c?1.6:1;g.beginPath();g.moveTo(s.a,s.b);g.lineTo(s.c,s.d);g.stroke()});
+ $("cn").textContent=`${n} fracturas dibujadas${cap?" (limitado a 400)":""}; conectadas en el cúmulo mayor: ${n?fm(m/n*100,0):0} %`;
+}
+const pres={a:{st:1,sq:1,depth:2200,area:15,cl:150,h:90,pr:.75,fg:.018,wl0:120,wn0:110,wa0:30,wl1:90,wn1:80,wa1:40,wl2:150,wn2:140,wa2:30,ns:3,L:30,ap:80,pm:6,km:.05,pc:2.5,ef:3,ge:.65,sh:90,sp:3,sk:.0002,th:40,sg:30,sf:0},
+b:{st:.85,sq:.6,depth:1200,area:6,cl:40,h:50,pr:.85,fg:.016,wl0:100,wn0:25,wa0:45,wl1:100,wn1:30,wa1:50,wl2:100,wn2:22,wa2:40,ns:2,L:15,ap:40,pm:4,km:.01,pc:2.5,ef:2,ge:.6,sh:25,sp:4,sk:.005,th:40,sg:30,sf:0},
+c:{st:.3,sq:.3,depth:650,area:2,cl:12,h:30,pr:.9,fg:.015,wl0:100,wn0:8,wa0:50,wl1:100,wn1:6,wa1:55,wl2:100,wn2:9,wa2:45,ns:1,L:6,ap:20,pm:3,km:.005,pc:2.5,ef:1,ge:.5,sh:8,sp:6,sk:.05,th:40,sg:30,sf:1}};
+$("pre").onchange=e=>{const p=pres[e.target.value];if(!p)return;for(const k in p)$(k).value=p[k];calc()};
+$("rs").onclick=()=>{sd=Math.floor(Math.random()*1e6);calc()};
+document.querySelectorAll("input,select").forEach(el=>{el.oninput=el.onchange=el.id=="pre"?el.onchange:calc});
+$("pre").onchange=e=>{const p=pres[e.target.value];if(!p)return;buildW([[0,0,0],[0,0,0],[0,0,0]]);for(const k in p)$(k).value=p[k];calc()};
+$("csvf").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("csvt").value=r.result;loadCSV(r.result)};r.readAsText(f)};
+$("csvb").onclick=()=>loadCSV($("csvt").value);
+calc();
+</script></body></html>
